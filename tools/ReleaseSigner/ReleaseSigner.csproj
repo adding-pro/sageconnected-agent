@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>SageConnectedReleaseSigner</AssemblyName>
+    <RootNamespace>SageConnected.ReleaseSigner</RootNamespace>
+    <AssemblyTitle>SageConnected Release Signer</AssemblyTitle>
+    <Description>Herramienta interna de SageConnected: genera claves Ed25519 y firma el manifiesto de actualización del agente.</Description>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="BouncyCastle.Cryptography" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Tunnel.Protocol\Tunnel.Protocol.csproj" />
+  </ItemGroup>
+</Project>

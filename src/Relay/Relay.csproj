@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <AssemblyName>SageConnectedRelay</AssemblyName>
+    <RootNamespace>SageConnected.Relay</RootNamespace>
+    <Product>SageConnected Relay</Product>
+    <Description>Relay de SageConnected Online: recibe las conexiones salientes de los agentes y expone un puerto TCP interno por cliente.</Description>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Data.Sqlite" />
+    <PackageReference Include="Serilog.AspNetCore" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Tunnel.Protocol\Tunnel.Protocol.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Relay.Tests" />
+    <InternalsVisibleTo Include="EndToEnd.Tests" />
+  </ItemGroup>
+</Project>

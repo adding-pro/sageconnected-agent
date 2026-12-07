@@ -1,0 +1,24 @@
+# Mapatge propietari de l'esquema Sage: no es publica mai
+/reference/
+
+# .NET
+bin/
+obj/
+*.user
+.vs/
+publish/
+
+# Logs i config local
+*.log
+appsettings.*.local.json
+
+# Base de dades del relay en desenvolupament i resultats de tests
+src/Relay/devdata/
+*.db
+*.db-shm
+*.db-wal
+TestResults/
+update-manifest.json
+
+# Secrets del desplegament (RELAY_ADMIN_TOKEN)
+.env

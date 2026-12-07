@@ -1,0 +1,68 @@
+# Relay de SageConnected Online.
+#
+# Requisitos previos (una sola vez en el servidor):
+#   docker network create --subnet 172.30.0.0/24 sconline-tunnel
+# Los contenedores SageConnected de cada cliente también se conectan a esa red y usan
+# como servidor SQL "172.30.0.10,<puerto del cliente>".
+#
+# Arranque:
+#   RELAY_ADMIN_TOKEN=$(openssl rand -hex 32) docker compose -f docker-compose.relay.yml up -d
+# (guarde el token en un gestor de secretos; también puede ponerlo en un fichero .env junto a este).
+
+services:
+  relay:
+    image: sageconnected-relay:latest
+    build:
+      context: ..
+      dockerfile: src/Relay/Dockerfile
+    container_name: sageconnected-relay
+    restart: unless-stopped
+    environment:
+      RELAY_ADMIN_TOKEN: ${RELAY_ADMIN_TOKEN:?Defina RELAY_ADMIN_TOKEN (al menos 32 caracteres aleatorios)}
+      Relay__PublicBaseUrl: https://relay.example.com
+      # Escucha pública (WebSocket de agentes, alta, actualizaciones). Solo se publica en 127.0.0.1 para Nginx.
+      Relay__PublicListen: 0.0.0.0:8080
+      # API de administración. Solo se publica en 127.0.0.1 del host; además exige token y origen permitido.
+      Relay__AdminListen: 0.0.0.0:8081
+      # Las peticiones publicadas desde el host llegan desde la puerta de enlace de la red Docker.
+      Relay__AdminAllowedSources__0: 127.0.0.1/32
+      Relay__AdminAllowedSources__1: 172.30.0.1/32
+      # Nginx (en el host) también llega desde esa puerta de enlace: se confía en su X-Real-IP para que los
+      # registros y el límite de intentos de alta usen la IP real de cada agente.
+      Relay__TrustedProxies__0: 172.30.0.1/32
+      Relay__TrustedProxies__1: 127.0.0.1/32
+      # Puertos de túnel (uno por cliente) y estado: SOLO en la IP interna de la red sconline-tunnel.
+      Relay__TunnelBindAddress: 172.30.0.10
+      Relay__StatusListen: 172.30.0.10:8082
+      Relay__PortRangeStart: "20000"
+      Relay__PortRangeEnd: "20999"
+      Relay__DatabasePath: /data/relay.db
+      Relay__UpdateManifestPath: /data/update-manifest.json
+      Relay__MinAgentVersion: 1.0.0
+    volumes:
+      - relay-data:/data
+    ports:
+      - "127.0.0.1:8080:8080"   # Nginx → relay (WebSocket y HTTPS públicos)
+      - "127.0.0.1:8081:8081"   # API de administración, solo desde el propio servidor
+    networks:
+      sconline-tunnel:
+        ipv4_address: 172.30.0.10
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    logging:
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "10"
+
+volumes:
+  relay-data:
+
+networks:
+  sconline-tunnel:
+    external: true

@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>SageConnectedBench</AssemblyName>
+    <RootNamespace>SageConnected.Bench</RootNamespace>
+    <AssemblyTitle>SageConnected Bench</AssemblyTitle>
+    <Description>Herramienta interna de SageConnected: compara la latencia de SQL Server en conexión directa y a través del túnel.</Description>
+    <IsPackable>false</IsPackable>
+    <InvariantGlobalization>false</InvariantGlobalization>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Data.SqlClient" />
+  </ItemGroup>
+</Project>

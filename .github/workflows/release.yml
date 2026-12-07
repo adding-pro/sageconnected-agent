@@ -1,0 +1,147 @@
+# Publicación de una versión al crear una etiqueta vX.Y.Z:
+#   - SageConnectedAgent.exe (win-x64, un único fichero) con la clave pública de actualizaciones compilada.
+#   - update-manifest.json firmado con Ed25519 (si el secreto UPDATE_SIGNING_KEY existe).
+#   - Imagen Docker del relay en GitHub Container Registry.
+#
+# Configuración del repositorio:
+#   - Variable UPDATE_PUBLIC_KEY: clave pública Ed25519 en base64 (tools/ReleaseSigner keygen).
+#     Si falta, el agente se compila sin actualización automática.
+#   - Secreto UPDATE_SIGNING_KEY: clave privada correspondiente. Si falta, no se genera el manifiesto.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+  packages: write
+
+jobs:
+  agent:
+    name: Agente para Windows
+    runs-on: windows-latest
+    env:
+      DOTNET_NOLOGO: true
+      DOTNET_CLI_TELEMETRY_OPTOUT: true
+      UPDATE_PUBLIC_KEY: ${{ vars.UPDATE_PUBLIC_KEY }}
+      HAS_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY != '' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Versión a partir de la etiqueta
+        shell: pwsh
+        run: |
+          $version = "${{ github.ref_name }}".TrimStart('v')
+          if ($version -notmatch '^\d+\.\d+\.\d+$') { throw "La etiqueta debe ser vX.Y.Z (recibido: ${{ github.ref_name }})" }
+          "VERSION=$version" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Aviso si falta la clave pública
+        if: env.UPDATE_PUBLIC_KEY == ''
+        run: echo "::warning::Variable UPDATE_PUBLIC_KEY no definida; el agente se publica sin actualización automática."
+
+      - name: Tests
+        run: dotnet test SageConnected.sln -c Release
+
+      - name: Publicar ejecutable
+        shell: pwsh
+        run: >
+          dotnet publish src/Agent/Agent.csproj -c Release -r win-x64 -o publish/agent
+          "-p:Version=$env:VERSION" "-p:UpdatePublicKey=$env:UPDATE_PUBLIC_KEY"
+
+      # Firma Authenticode (pendiente de disponer del certificado de firma de código de Adding).
+      # Recomendado antes de distribuir: reduce avisos de SmartScreen y falsos positivos de antivirus.
+      # - name: Firma Authenticode
+      #   shell: pwsh
+      #   env:
+      #     CODESIGN_PFX_BASE64: ${{ secrets.CODESIGN_PFX_BASE64 }}
+      #     CODESIGN_PFX_PASSWORD: ${{ secrets.CODESIGN_PFX_PASSWORD }}
+      #   run: |
+      #     $pfx = Join-Path $env:RUNNER_TEMP "codesign.pfx"
+      #     [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:CODESIGN_PFX_BASE64))
+      #     & signtool sign /fd SHA256 /f $pfx /p $env:CODESIGN_PFX_PASSWORD `
+      #       /tr http://timestamp.digicert.com /td SHA256 /d "SageConnected Agent" publish/agent/SageConnectedAgent.exe
+      #     Remove-Item $pfx
+
+      - name: Firmar manifiesto de actualización
+        if: env.HAS_SIGNING_KEY == 'true'
+        shell: pwsh
+        env:
+          UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
+        run: >
+          dotnet run --project tools/ReleaseSigner -c Release --
+          sign --key-env UPDATE_SIGNING_KEY --version $env:VERSION
+          --file publish/agent/SageConnectedAgent.exe
+          --url "https://github.com/${{ github.repository }}/releases/download/${{ github.ref_name }}/SageConnectedAgent.exe"
+          --out publish/agent/update-manifest.json
+
+      - name: Comprobar la firma con la clave pública
+        if: env.HAS_SIGNING_KEY == 'true' && env.UPDATE_PUBLIC_KEY != ''
+        shell: pwsh
+        run: >
+          dotnet run --project tools/ReleaseSigner -c Release --
+          verify --public-key $env:UPDATE_PUBLIC_KEY --manifest publish/agent/update-manifest.json
+          --file publish/agent/SageConnectedAgent.exe
+
+      - name: Sumas SHA-256
+        shell: pwsh
+        run: |
+          Get-ChildItem publish/agent -File | Where-Object { $_.Extension -in '.exe', '.json' } | ForEach-Object {
+            "{0}  {1}" -f (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant(), $_.Name
+          } | Out-File publish/agent/SHA256SUMS.txt -Encoding ascii
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sageconnected-agent-${{ env.VERSION }}
+          path: |
+            publish/agent/SageConnectedAgent.exe
+            publish/agent/update-manifest.json
+            publish/agent/SHA256SUMS.txt
+          if-no-files-found: warn
+
+      - name: Crear la versión en GitHub
+        uses: softprops/action-gh-release@v2
+        with:
+          name: SageConnected ${{ env.VERSION }}
+          draft: true
+          files: |
+            publish/agent/SageConnectedAgent.exe
+            publish/agent/update-manifest.json
+            publish/agent/SHA256SUMS.txt
+          fail_on_unmatched_files: false
+
+  relay-image:
+    name: Imagen del relay
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Versión y nombre de la imagen
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          if ! echo "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then echo "Etiqueta no válida: $GITHUB_REF_NAME"; exit 1; fi
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/sageconnected-relay" >> "$GITHUB_ENV"
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: src/Relay/Dockerfile
+          push: true
+          build-args: VERSION=${{ env.VERSION }}
+          tags: |
+            ${{ env.IMAGE }}:${{ env.VERSION }}
+            ${{ env.IMAGE }}:latest
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}

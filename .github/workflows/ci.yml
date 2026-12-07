@@ -1,0 +1,91 @@
+# Compilación y tests en cada push y pull request, en Windows (agente) y Linux (relay).
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-test:
+    name: Build y tests (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    env:
+      DOTNET_NOLOGO: true
+      DOTNET_CLI_TELEMETRY_OPTOUT: true
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Restaurar
+        run: dotnet restore SageConnected.sln
+
+      - name: Compilar (avisos como errores)
+        run: dotnet build SageConnected.sln -c Release --no-restore
+
+      - name: Tests
+        run: dotnet test SageConnected.sln -c Release --no-build --logger trx --results-directory TestResults
+
+      - name: Publicar resultados de los tests
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results-${{ matrix.os }}
+          path: TestResults
+          if-no-files-found: ignore
+
+  agent-publish:
+    name: Ejecutable del agente (win-x64)
+    runs-on: windows-latest
+    needs: build-test
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Publicar ejecutable único
+        run: dotnet publish src/Agent/Agent.csproj -c Release -r win-x64 -o publish/agent
+
+      - name: Comprobar el ejecutable
+        shell: pwsh
+        run: |
+          $exe = "publish/agent/SageConnectedAgent.exe"
+          if (-not (Test-Path $exe)) { throw "No se generó $exe" }
+          & $exe version
+          if ($LASTEXITCODE -ne 0) { throw "El comando version falló ($LASTEXITCODE)" }
+
+  relay-image:
+    name: Imagen Docker del relay
+    runs-on: ubuntu-latest
+    needs: build-test
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Construir imagen
+        run: docker build -f src/Relay/Dockerfile -t sageconnected-relay:ci .
+
+      - name: El relay se niega a arrancar con TunnelBindAddress=0.0.0.0
+        run: |
+          set +e
+          docker run --rm -e RELAY_ADMIN_TOKEN=token-de-ci-0123456789abcdef0123456789 \
+            -e Relay__PublicBaseUrl=https://relay.example.com \
+            -e Relay__TunnelBindAddress=0.0.0.0 sageconnected-relay:ci
+          status=$?
+          set -e
+          if [ "$status" -ne 2 ]; then echo "Se esperaba el código 2 y se obtuvo $status"; exit 1; fi

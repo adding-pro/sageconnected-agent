@@ -1,0 +1,47 @@
+<Project Sdk="Microsoft.NET.Sdk.Worker">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>SageConnectedAgent</AssemblyName>
+    <RootNamespace>SageConnected.Agent</RootNamespace>
+    <AssemblyTitle>SageConnected Agent</AssemblyTitle>
+    <Description>Agente de SageConnected: túnel saliente que conecta SageConnected Online con el SQL Server configurado por el cliente.</Description>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <UserSecretsId />
+  </PropertyGroup>
+
+  <!-- Publicación: un único ejecutable autocontenido para Windows x64 (dotnet publish -r win-x64). -->
+  <PropertyGroup Condition="'$(RuntimeIdentifier)' != ''">
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <!-- Sin compresión ni recorte: binario más fácil de auditar y menos falsos positivos de antivirus. -->
+    <EnableCompressionInSingleFile>false</EnableCompressionInSingleFile>
+    <PublishTrimmed>false</PublishTrimmed>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Clave pública Ed25519 de las actualizaciones, fijada al compilar (ver Directory.Build.props). -->
+    <AssemblyMetadata Include="UpdatePublicKey" Value="$(UpdatePublicKey)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="BouncyCastle.Cryptography" />
+    <PackageReference Include="Microsoft.Extensions.Hosting" />
+    <PackageReference Include="Microsoft.Extensions.Hosting.WindowsServices" />
+    <PackageReference Include="Microsoft.Extensions.Http" />
+    <PackageReference Include="Serilog.Extensions.Hosting" />
+    <PackageReference Include="Serilog.Sinks.Console" />
+    <PackageReference Include="Serilog.Sinks.File" />
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" />
+    <PackageReference Include="System.ServiceProcess.ServiceController" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Tunnel.Protocol\Tunnel.Protocol.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Agent.Tests" />
+    <InternalsVisibleTo Include="EndToEnd.Tests" />
+  </ItemGroup>
+</Project>

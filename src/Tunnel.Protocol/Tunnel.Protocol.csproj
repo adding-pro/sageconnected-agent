@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Biblioteca compartida del protocolo de túnel: solo depende de la BCL de .NET. -->
+  <PropertyGroup>
+    <RootNamespace>Tunnel.Protocol</RootNamespace>
+    <AssemblyName>Tunnel.Protocol</AssemblyName>
+    <Description>Protocolo de túnel de SageConnected: tramas, multiplexación y control de flujo.</Description>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+</Project>
