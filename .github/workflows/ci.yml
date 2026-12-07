@@ -96,12 +96,13 @@ jobs:
       # Prueba sin red ni relay: la instalación desatendida debe llegar al alta, fallar con un mensaje claro
       # (el servidor SQL no existe) y no dejar nada instalado.
       - name: Probar el instalador (alta fallida sin instalar nada)
+        timeout-minutes: 5
         shell: pwsh
         run: |
           $setup = "publish\installer\SageConnectedAgent-Setup-$env:VERSION.exe"
           $log = Join-Path $env:RUNNER_TEMP "setup.log"
-          $p = Start-Process $setup -Wait -PassThru -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', "/LOG=`"$log`"", `
-            '/CODE=SCON-7K2M-Q9XT-4HDP@relay.example.invalid', '/SQL=127.0.0.1,1'
+          $env:SAGECONNECTED_CODE = 'SCON-7K2M-Q9XT-4HDP@relay.example.invalid'
+          $p = Start-Process $setup -Wait -PassThru -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', "/LOG=`"$log`"", '/SQL=127.0.0.1,1'
           Get-Content $log | Select-String -Pattern 'SageConnectedAgent.exe|Resultado|PrepareToInstall|Exit code' | ForEach-Object { $_.Line }
           if ($p.ExitCode -ne 7) { throw "Se esperaba el código 7 (fallo en PrepareToInstall) y se obtuvo $($p.ExitCode)" }
           if (-not (Select-String -Path $log -Pattern 'SageConnectedAgent.exe setup' -Quiet)) { throw "El instalador no llegó a ejecutar el alta" }
