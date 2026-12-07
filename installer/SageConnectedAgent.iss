@@ -325,7 +325,7 @@ begin
   ProxyUrl := Trim(CodePage.Values[1]);
   if EnrollCode = '' then
   begin
-    MsgBox(CustomMessage('CodeMissing'), mbError, MB_OK);
+    SuppressibleMsgBox(CustomMessage('CodeMissing'), mbError, MB_OK, IDOK);
     Result := False;
     Exit;
   end;
@@ -352,7 +352,7 @@ begin
   end;
 
   if not Result then
-    MsgBox(ResultError(ResultFile), mbError, MB_OK);
+    SuppressibleMsgBox(ResultError(ResultFile), mbError, MB_OK, IDOK);
 end;
 
 function CheckSqlPage: Boolean;
@@ -364,7 +364,7 @@ begin
     SqlTarget := SqlTargets[SqlList.ItemIndex];
   if SqlTarget = '' then
   begin
-    MsgBox(CustomMessage('SqlMissing'), mbError, MB_OK);
+    SuppressibleMsgBox(CustomMessage('SqlMissing'), mbError, MB_OK, IDOK);
     Result := False;
     Exit;
   end;
@@ -378,12 +378,17 @@ begin
   end;
 
   if not Result then
-    MsgBox(FmtMessage(CustomMessage('SqlFailed'), [ResultError(ResultFile)]), mbError, MB_OK);
+    SuppressibleMsgBox(FmtMessage(CustomMessage('SqlFailed'), [ResultError(ResultFile)]), mbError, MB_OK, IDOK);
 end;
 
+{ En una instalación silenciosa Inno Setup también "pulsa" Siguiente en cada página. Ahí no se comprueba nada:
+  PrepareToInstall hace el alta completa, que valida el código y el servidor SQL, y si falla termina con el
+  código 7. Un MsgBox en modo silencioso dejaría el instalador esperando un clic que nadie puede dar. }
 function NextButtonClick(CurPageID: Integer): Boolean;
 begin
   Result := True;
+  if WizardSilent then
+    Exit;
   if CurPageID = CodePage.ID then
     Result := CheckCodePage
   else if CurPageID = SqlPage.ID then

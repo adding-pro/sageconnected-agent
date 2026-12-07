@@ -96,6 +96,7 @@ jobs:
       # Prueba sin red ni relay: la instalación desatendida debe llegar al alta, fallar con un mensaje claro
       # (el servidor SQL no existe) y no dejar nada instalado.
       - name: Probar el instalador (alta fallida sin instalar nada)
+        timeout-minutes: 5
         shell: pwsh
         run: |
           $setup = "publish\installer\SageConnectedAgent-Setup-$env:VERSION.exe"

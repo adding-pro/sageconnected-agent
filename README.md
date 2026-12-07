@@ -113,7 +113,7 @@ conserva la configuración, sustituye el programa y vuelve a iniciar el servicio
 Instalación desatendida con el instalador (por ejemplo, desde una herramienta de despliegue):
 
 ```powershell
-.\SageConnectedAgent-Setup-1.0.1.exe /VERYSILENT /CODE=SCON-7K2M-Q9XT-4HDP@relay.example.com /SQL="SERVIDOR\SAGE200"
+.\SageConnectedAgent-Setup-1.0.1.exe /VERYSILENT /SUPPRESSMSGBOXES /CODE=SCON-7K2M-Q9XT-4HDP@relay.example.com /SQL="SERVIDOR\SAGE200"
 ```
 
 Admite también `/PROXY=http://proxy.empresa.local:8080` y `/LOG="C:\ruta\setup.log"`. En modo desatendido no se
