@@ -146,7 +146,7 @@ var
   SqlListLabel: TNewStaticText;
   SqlList: TNewListBox;
   SqlEdit: TNewEdit;
-  Progress: TOutputProgressPage;
+  Progress: TOutputProgressWizardPage;
   SqlTargets: TArrayOfString;
   IsUpgrade: Boolean;
   SqlDetected: Boolean;
