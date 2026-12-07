@@ -27,7 +27,8 @@ public sealed class TunnelOpenException : IOException
 [System.Diagnostics.CodeAnalysis.SuppressMessage(
     "Reliability",
     "CA1001:Types that own disposable fields should be disposable",
-    Justification = "_closing no usa temporizadores ni WaitHandle; se cancela desde otros hilos incluso tras cerrar.")]
+    Justification = "_closing no usa temporizadores ni WaitHandle; se cancela desde otros hilos incluso tras cerrar. "
+                    + "_openLock solo se espera con WaitAsync, que no crea WaitHandle.")]
 public sealed class TunnelMultiplexer
 {
     private static readonly TimeSpan ErrorSendTimeout = TimeSpan.FromSeconds(5);
@@ -38,6 +39,7 @@ public sealed class TunnelMultiplexer
     private readonly Func<TunnelStream, Task>? _onOpen;
     private readonly ConcurrentDictionary<uint, TunnelStream> _streams = new();
     private readonly CancellationTokenSource _closing = new();
+    private readonly SemaphoreSlim _openLock = new(1, 1);
 
     private uint _lastStreamId;
     private long _bufferedBytes;
@@ -140,26 +142,38 @@ public sealed class TunnelMultiplexer
             throw new TunnelOpenException("La conexión con el agente se está cerrando.");
         }
 
-        if (_streams.Count >= _options.MaxStreams)
-        {
-            throw new TunnelOpenException($"Límite de {_options.MaxStreams} streams simultáneos alcanzado.");
-        }
-
-        uint id = Interlocked.Increment(ref _lastStreamId);
-        var stream = new TunnelStream(this, id);
-        _streams[id] = stream;
-
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _closing.Token);
         timeout.CancelAfter(_options.OpenTimeout);
+        TunnelStream? stream = null;
         string? failure;
         try
         {
-            await SendAsync(Frame.Open(id), timeout.Token).ConfigureAwait(false);
+            // Los streamId tienen que llegar al agente estrictamente crecientes (docs/TUNNEL.md): si dos aperturas
+            // simultáneas enviaran sus OPEN en otro orden, el agente cortaría el túnel entero. Por eso el límite se
+            // comprueba, el id se asigna y el OPEN se envía sin que otra apertura pueda colarse en medio.
+            await _openLock.WaitAsync(timeout.Token).ConfigureAwait(false);
+            try
+            {
+                if (_streams.Count >= _options.MaxStreams)
+                {
+                    throw new TunnelOpenException($"Límite de {_options.MaxStreams} streams simultáneos alcanzado.");
+                }
+
+                uint id = Interlocked.Increment(ref _lastStreamId);
+                stream = new TunnelStream(this, id);
+                _streams[id] = stream;
+                await SendAsync(Frame.Open(id), timeout.Token).ConfigureAwait(false);
+            }
+            finally
+            {
+                _openLock.Release();
+            }
+
             failure = await stream.OpenResult.WaitAsync(timeout.Token).ConfigureAwait(false);
         }
         catch (OperationCanceledException)
         {
-            stream.Abort("apertura cancelada");
+            stream?.Abort("apertura cancelada");
             if (cancellationToken.IsCancellationRequested)
             {
                 throw;
@@ -167,9 +181,9 @@ public sealed class TunnelMultiplexer
 
             throw new TunnelOpenException("El agente no respondió a tiempo a la apertura.");
         }
-        catch (IOException ex)
+        catch (IOException ex) when (ex is not TunnelOpenException)
         {
-            stream.AbortWithoutNotice("conexión cerrada");
+            stream?.AbortWithoutNotice("conexión cerrada");
             throw new TunnelOpenException($"No se pudo enviar OPEN: {ex.Message}");
         }
 
