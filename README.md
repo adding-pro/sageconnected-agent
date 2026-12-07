@@ -113,10 +113,14 @@ conserva la configuración, sustituye el programa y vuelve a iniciar el servicio
 Instalación desatendida con el instalador (por ejemplo, desde una herramienta de despliegue):
 
 ```powershell
-.\SageConnectedAgent-Setup-1.0.1.exe /VERYSILENT /SUPPRESSMSGBOXES /CODE=SCON-7K2M-Q9XT-4HDP@relay.example.com /SQL="SERVIDOR\SAGE200"
+$env:SAGECONNECTED_CODE = 'SCON-7K2M-Q9XT-4HDP@relay.example.com'
+.\SageConnectedAgent-Setup-1.0.1.exe /VERYSILENT /SUPPRESSMSGBOXES /SQL="SERVIDOR\SAGE200"
 ```
 
-Admite también `/PROXY=http://proxy.empresa.local:8080` y `/LOG="C:\ruta\setup.log"`. En modo desatendido no se
+El código de alta va en la variable de entorno `SAGECONNECTED_CODE` y nunca en la línea de comandos: Inno Setup copia
+la línea de comandos en su registro y Windows la muestra a otros usuarios del equipo. Ejecútelo ya con permisos de
+administrador (una consola de administrador o la herramienta de despliegue): si Windows tuviera que pedirlos, el
+instalador se abriría sin la variable. Admite también `/PROXY=http://proxy.empresa.local:8080` y `/LOG="C:\ruta\setup.log"`. En modo desatendido no se
 pide confirmar el nombre de la empresa. El código de salida es `0` si todo ha ido bien y `7` si el alta ha fallado
 (en ese caso no se instala nada).
 

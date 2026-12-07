@@ -13,8 +13,11 @@
 ; Si el equipo ya tiene un agente configurado, actúa como actualización: conserva la configuración, detiene el
 ; servicio, sustituye el programa y lo vuelve a iniciar.
 ;
-; Instalación desatendida (por ejemplo, para el informático del cliente):
-;   SageConnectedAgent-Setup-1.0.1.exe /VERYSILENT /CODE=SCON-XXXX-XXXX-XXXX@relay.adding.pro /SQL=SERVIDOR\INSTANCIA [/PROXY=http://proxy:8080]
+; Instalación desatendida (por ejemplo, para el informático del cliente). El código de alta va en una variable de
+; entorno y nunca en la línea de comandos: Inno Setup copia la línea de comandos en su registro y Windows la
+; muestra a otros usuarios del equipo.
+;   $env:SAGECONNECTED_CODE = 'SCON-XXXX-XXXX-XXXX@relay.adding.pro'
+;   SageConnectedAgent-Setup-1.0.1.exe /VERYSILENT /SUPPRESSMSGBOXES /SQL=SERVIDOR\INSTANCIA [/PROXY=http://proxy:8080]
 
 #define AppName "SageConnected Agent"
 #ifndef AppVersion
@@ -98,7 +101,7 @@ es.SqlFailed=El servidor SQL no responde:%n%n%1%n%nCompruebe el nombre y que SQL
 es.EnrollFailed=No se pudo completar el alta. No se ha instalado nada.%n%n%1
 es.ConfirmCompany=Este equipo quedará vinculado a:%n%n%1%n%n¿Es el nombre de su empresa?
 es.WrongCompany=El código de alta no corresponde a su empresa y no se ha instalado nada. Pida a Adding el código correcto y vuelva a ejecutar el instalador.
-es.SilentMissing=Faltan los parámetros /CODE= y /SQL= para la instalación desatendida.
+es.SilentMissing=Falta el código de alta (variable de entorno SAGECONNECTED_CODE) o el servidor SQL (/SQL=) para la instalación desatendida.
 es.StartingService=Iniciando el servicio y conectando con SageConnected Online...
 es.FinishedConnected=SageConnected Agent está instalado y conectado.%n%nEmpresa: %1%n%nEl servicio se inicia solo con Windows. Puede detenerlo desde Servicios o desinstalarlo desde Aplicaciones instaladas en cualquier momento.
 es.FinishedNotConnected=SageConnected Agent está instalado, pero todavía no ha conectado con SageConnected Online.%n%nEn una consola como administrador ejecute "C:\Program Files\SageConnected Agent\SageConnectedAgent.exe" status o contacte con Adding.
@@ -129,7 +132,7 @@ ca.SqlFailed=El servidor SQL no respon:%n%n%1%n%nComproveu el nom i que SQL Serv
 ca.EnrollFailed=No s'ha pogut completar l'alta. No s'ha instal·lat res.%n%n%1
 ca.ConfirmCompany=Aquest equip quedarà vinculat a:%n%n%1%n%nÉs el nom de la vostra empresa?
 ca.WrongCompany=El codi d'alta no correspon a la vostra empresa i no s'ha instal·lat res. Demaneu a Adding el codi correcte i torneu a executar l'instal·lador.
-ca.SilentMissing=Falten els paràmetres /CODE= i /SQL= per a la instal·lació desatesa.
+ca.SilentMissing=Falta el codi d'alta (variable d'entorn SAGECONNECTED_CODE) o el servidor SQL (/SQL=) per a la instal·lació desatesa.
 ca.StartingService=Iniciant el servei i connectant amb SageConnected Online...
 ca.FinishedConnected=SageConnected Agent està instal·lat i connectat.%n%nEmpresa: %1%n%nEl servei s'inicia sol amb Windows. El podeu aturar des de Serveis o desinstal·lar des d'Aplicacions instal·lades en qualsevol moment.
 ca.FinishedNotConnected=SageConnected Agent està instal·lat, però encara no ha connectat amb SageConnected Online.%n%nEn una consola com a administrador executeu "C:\Program Files\SageConnected Agent\SageConnectedAgent.exe" status o contacteu amb Adding.
@@ -212,6 +215,13 @@ begin
   Log('Resultado: ' + IntToStr(ProcessExitCode) + ' ' + GetIniString('result', 'error', '', ResultFile));
 end;
 
+{ Código de alta para la instalación desatendida. No se acepta en la línea de comandos (/CODE=): Inno Setup la
+  copia entera en su registro y Windows la muestra a otros usuarios del equipo. }
+function EnvironmentCode: String;
+begin
+  Result := Trim(GetEnv('SAGECONNECTED_CODE'));
+end;
+
 function ResultError(const ResultFile: String): String;
 begin
   Result := GetIniString('result', 'error', '', ResultFile);
@@ -247,7 +257,7 @@ begin
     CustomMessage('CodeSubCaption'));
   CodePage.Add(CustomMessage('CodePrompt'), False);
   CodePage.Add(CustomMessage('ProxyPrompt'), False);
-  CodePage.Values[0] := ExpandConstant('{param:CODE|}');
+  CodePage.Values[0] := EnvironmentCode;
   CodePage.Values[1] := ExpandConstant('{param:PROXY|}');
 
   SqlPage := CreateCustomPage(CodePage.ID, CustomMessage('SqlCaption'), CustomMessage('SqlDescription'));
@@ -425,7 +435,7 @@ begin
 
   if WizardSilent then
   begin
-    EnrollCode := Trim(ExpandConstant('{param:CODE|}'));
+    EnrollCode := EnvironmentCode;
     SqlTarget := Trim(ExpandConstant('{param:SQL|}'));
     ProxyUrl := Trim(ExpandConstant('{param:PROXY|}'));
     if (EnrollCode = '') or (SqlTarget = '') then

@@ -76,7 +76,11 @@ Si algo no funciona, envíenos la salida de este comando (en PowerShell como adm
 ## Instalación sin ventanas (para informáticos)
 
 ```powershell
-.\SageConnectedAgent-Setup-X.Y.Z.exe /VERYSILENT /SUPPRESSMSGBOXES /CODE=SCON-XXXX-XXXX-XXXX@relay.adding.pro /SQL="SERVIDOR\SAGE"
+$env:SAGECONNECTED_CODE = 'SCON-XXXX-XXXX-XXXX@relay.adding.pro'
+.\SageConnectedAgent-Setup-X.Y.Z.exe /VERYSILENT /SUPPRESSMSGBOXES /SQL="SERVIDOR\SAGE"
 ```
 
-Opcional: `/PROXY=http://proxy.empresa.local:8080`. Termina con el código `0` si todo ha ido bien.
+Ejecútelo en una consola de PowerShell **como administrador**. El código de alta va en la variable
+`SAGECONNECTED_CODE`, no en la línea de comandos, para que no quede en el registro del instalador. Opcional:
+`/PROXY=http://proxy.empresa.local:8080`. Termina con el código `0` si todo ha ido bien y con el `7` si el alta ha
+fallado (en ese caso no se instala nada).
