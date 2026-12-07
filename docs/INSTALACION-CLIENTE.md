@@ -5,7 +5,7 @@ Agent**, en el servidor donde está el SQL Server de Sage. Son unos cinco minuto
 
 ## Qué recibirá de Adding
 
-- El programa `SageConnectedAgent.exe`.
+- El instalador `SageConnectedAgent-Setup-X.Y.Z.exe`.
 - Un **código de alta** con la forma `SCON-XXXX-XXXX-XXXX@relay.adding.pro`. Sirve una sola vez y caduca a los 7
   días; si caduca, pídanos otro.
 
@@ -19,32 +19,17 @@ Agent**, en el servidor donde está el SQL Server de Sage. Son unos cinco minuto
 
 ## Instalación
 
-1. Copie `SageConnectedAgent.exe` en una carpeta del servidor, por ejemplo `C:\SageConnected`.
-2. Abra **PowerShell como administrador** (menú Inicio, escriba `PowerShell`, botón derecho, *Ejecutar como
-   administrador*) y vaya a esa carpeta:
+1. Copie el instalador en el servidor y ábralo con doble clic. Acepte el aviso de Windows que pide permisos de
+   administrador.
+2. Lea y acepte las **condiciones de uso**.
+3. Escriba el **código de alta**, completo. Deje el campo del proxy vacío salvo que su informático le indique uno.
+4. Elija el **SQL Server de Sage** de la lista (o escríbalo, por ejemplo `SERVIDOR\SAGE`).
+5. Pulse **Instalar**. El instalador le mostrará el nombre de su empresa: confirme que es correcto.
+6. La última pantalla le confirma que SageConnected Agent está **instalado y conectado**.
 
-   ```powershell
-   cd C:\SageConnected
-   ```
+El instalador no le pedirá ningún usuario ni contraseña de SQL Server.
 
-3. Ejecute el asistente con su código:
-
-   ```powershell
-   .\SageConnectedAgent.exe setup --code SCON-XXXX-XXXX-XXXX@relay.adding.pro
-   ```
-
-   El asistente comprueba la conexión, le muestra los SQL Server que encuentra (elija el de Sage), le enseña el nombre
-   de su empresa para que lo confirme e instala el servicio de Windows **SageConnected Agent**.
-
-4. Compruebe que está conectado:
-
-   ```powershell
-   .\SageConnectedAgent.exe status
-   ```
-
-   Debe indicar `Conexión con el relay: conectado`.
-
-Si Windows muestra el aviso *Windows protegió su PC* al ejecutar el programa, pulse *Más información* y *Ejecutar de
+Si Windows muestra el aviso *Windows protegió su PC* al abrir el instalador, pulse *Más información* y *Ejecutar de
 todas formas*.
 
 ## Qué hace y qué no hace
@@ -70,20 +55,28 @@ DENY INSERT, UPDATE, DELETE, ALTER, EXECUTE TO sageconnected;
 
 Después, facilítenos el usuario y la contraseña por un canal seguro (no por correo en claro).
 
-## Detener o desinstalar
+## Detener, actualizar o desinstalar
 
-En una consola de PowerShell como administrador:
-
-| Para | Comando |
-|---|---|
-| Ver el estado | `SageConnectedAgent.exe status` |
-| Detenerlo (SageConnected Online deja de ver los datos) | `SageConnectedAgent.exe stop` |
-| Volver a ponerlo en marcha | `SageConnectedAgent.exe start` |
-| Desinstalarlo por completo | `SageConnectedAgent.exe uninstall --purge` |
-
-También puede detenerlo desde *Servicios* de Windows (servicio **SageConnected Agent**).
+- **Detener:** en *Servicios* de Windows, servicio **SageConnected Agent** → *Detener*. Mientras esté detenido,
+  SageConnected Online no ve los datos.
+- **Actualizar:** el agente se actualiza solo. Si le enviamos un instalador nuevo, ábralo: conserva la
+  configuración y no pide el código.
+- **Desinstalar:** *Configuración* → *Aplicaciones* → *Aplicaciones instaladas* → **SageConnected Agent** →
+  *Desinstalar*.
 
 ## Soporte
 
-Si algo no funciona, envíenos la salida de `SageConnectedAgent.exe status` y el último fichero
+Si algo no funciona, envíenos la salida de este comando (en PowerShell como administrador) y el último fichero
 `C:\ProgramData\SageConnectedAgent\logs\agent-*.log`. Ninguno de los dos contiene datos de Sage ni contraseñas.
+
+```powershell
+& "C:\Program Files\SageConnected Agent\SageConnectedAgent.exe" status
+```
+
+## Instalación sin ventanas (para informáticos)
+
+```powershell
+.\SageConnectedAgent-Setup-X.Y.Z.exe /VERYSILENT /CODE=SCON-XXXX-XXXX-XXXX@relay.adding.pro /SQL="SERVIDOR\SAGE"
+```
+
+Opcional: `/PROXY=http://proxy.empresa.local:8080`. Termina con el código `0` si todo ha ido bien.

@@ -74,4 +74,33 @@ public static class RelayHttp
     }
 
     public static Uri EndpointUri(Uri relayUrl, string path) => new(relayUrl, path);
+
+    /// <summary>Motivo comprensible de un fallo al llamar al relay (los mensajes de .NET están en inglés).</summary>
+    public static string DescribeFailure(Exception ex)
+    {
+        if (ex is TaskCanceledException)
+        {
+            return "no responde";
+        }
+
+        for (Exception? inner = ex; inner is not null; inner = inner.InnerException)
+        {
+            switch (inner)
+            {
+                case System.Security.Authentication.AuthenticationException:
+                    return "no se pudo establecer la conexión segura porque el certificado no es válido " +
+                           "(¿un proxy o un antivirus inspecciona el tráfico HTTPS?)";
+                case System.Net.Sockets.SocketException { SocketErrorCode: System.Net.Sockets.SocketError.HostNotFound or System.Net.Sockets.SocketError.NoData }:
+                    return "no se encuentra el servidor (revise el código o el DNS)";
+                case System.Net.Sockets.SocketException { SocketErrorCode: System.Net.Sockets.SocketError.ConnectionRefused }:
+                    return "conexión rechazada";
+                case System.Net.Sockets.SocketException { SocketErrorCode: System.Net.Sockets.SocketError.TimedOut }:
+                    return "no responde";
+            }
+        }
+
+        return ex is HttpRequestException { StatusCode: { } status }
+            ? $"respondió con el error HTTP {(int)status}"
+            : ex.Message.TrimEnd('.');
+    }
 }

@@ -393,10 +393,10 @@ Devuelve `204`. Cierra la sesión y el puerto y borra el agente y sus códigos. 
    [`POST /admin/agents`](#post-adminagents--crear-un-agente)). Use como `displayName` el nombre de la empresa tal
    como el cliente lo reconocerá: el asistente se lo mostrará para que confirme. Anote `agentId`, `port` y
    `enrollmentCodeWithHost`.
-4. **Entregue al cliente** el `enrollmentCodeWithHost` (de un solo uso, válido 7 días) y el `SageConnectedAgent.exe`
-   firmado, por un canal razonablemente seguro: hasta que se use, el código permite dar de alta un agente con la
+4. **Entregue al cliente** el `enrollmentCodeWithHost` (de un solo uso, válido 7 días) y el instalador
+   `SageConnectedAgent-Setup-X.Y.Z.exe` firmado, por un canal razonablemente seguro: hasta que se use, el código permite dar de alta un agente con la
    identidad de ese cliente.
-5. **El cliente ejecuta el asistente** (ver el [README](../README.md#instalación-paso-a-paso)).
+5. **El cliente ejecuta el instalador** (ver [INSTALACION-CLIENTE.md](INSTALACION-CLIENTE.md)).
 6. **Compruebe que está en línea:**
 
    ```bash

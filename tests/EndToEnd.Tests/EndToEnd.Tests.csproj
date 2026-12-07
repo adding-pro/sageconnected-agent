@@ -23,6 +23,7 @@
     <!-- Se reutilizan el relay de pruebas y el servidor SQL simulado de los otros proyectos de test. -->
     <Compile Include="..\Relay.Tests\RelayFixture.cs" Link="Shared\RelayFixture.cs" />
     <Compile Include="..\Agent.Tests\FakeSqlServer.cs" Link="Shared\FakeSqlServer.cs" />
+    <Compile Include="..\Agent.Tests\IniFile.cs" Link="Shared\IniFile.cs" />
   </ItemGroup>
   <ItemGroup>
     <Using Include="Xunit" />

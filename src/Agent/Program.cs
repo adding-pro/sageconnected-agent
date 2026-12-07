@@ -55,6 +55,12 @@ try
             return ExitCodes.Ok;
         case "" or "setup":
             return await RunWizardAsync(command, paths, cancellation.Token);
+        case "detect-sql":
+            return await InstallerCommands.DetectSqlAsync(command, cancellation.Token);
+        case "check-code":
+            return await InstallerCommands.CheckCodeAsync(command, insecureDev, cancellation.Token);
+        case "check-sql":
+            return await InstallerCommands.CheckSqlAsync(command, cancellation.Token);
         case "install" or "uninstall" or "start" or "stop" or "test":
             if (!Elevation.IsAdministrator())
             {
@@ -65,6 +71,7 @@ try
 
             return command.Command switch
             {
+                "install" when command.Has("--start") => InstallerCommands.InstallAndStart(command, paths, insecureDev),
                 "install" => AgentCommands.Install(paths, insecureDev),
                 "uninstall" => AgentCommands.Uninstall(paths, command.Has("--purge")),
                 "start" => AgentCommands.StartService(),
@@ -120,9 +127,11 @@ static async Task<int> RunWizardAsync(CommandLine command, AgentPaths paths, Can
     }
 
     int result;
+    string? error = null;
+    var wizard = new SetupWizard(command, paths);
     try
     {
-        result = await new SetupWizard(command, paths).RunAsync(cancellationToken);
+        result = await wizard.RunAsync(cancellationToken);
     }
     catch (Exception ex) when (ex is EnrollmentException or ConfigException or InvalidOperationException or IOException
                                    or UnauthorizedAccessException or System.Net.Http.HttpRequestException
@@ -130,8 +139,18 @@ static async Task<int> RunWizardAsync(CommandLine command, AgentPaths paths, Can
                                    or SageConnected.Agent.Tunnel.RelayRejectedException or System.ServiceProcess.TimeoutException)
     {
         ConsoleUi.Error(ex.Message);
+        error = ex.Message;
         result = ExitCodes.Error;
     }
+
+    // Para el instalador de Windows: resultado del alta (sin secretos).
+    InstallerResult outcome = result == ExitCodes.Ok
+        ? InstallerResult.Success()
+        : InstallerResult.Failure(error ?? "El asistente no completó el alta.");
+    outcome.Set("agentId", wizard.AgentId)
+        .Set("displayName", wizard.DisplayName)
+        .Set("service", wizard.ServiceState)
+        .WriteIfRequested(command);
 
     if (pause)
     {

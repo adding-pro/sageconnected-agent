@@ -59,8 +59,17 @@ jobs:
         with:
           global-json-file: global.json
 
+      - name: Versión del proyecto
+        shell: pwsh
+        run: |
+          $version = (Select-Xml -Path Directory.Build.props -XPath '//Version').Node.InnerText
+          "VERSION=$version" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
       - name: Publicar ejecutable único
-        run: dotnet publish src/Agent/Agent.csproj -c Release -r win-x64 -o publish/agent
+        shell: pwsh
+        run: >
+          dotnet publish src/Agent/Agent.csproj -c Release -r win-x64 -o publish/agent
+          "-p:UpdatePublicKey=${{ vars.UPDATE_PUBLIC_KEY }}"
 
       - name: Comprobar el ejecutable
         shell: pwsh
@@ -69,6 +78,42 @@ jobs:
           if (-not (Test-Path $exe)) { throw "No se generó $exe" }
           & $exe version
           if ($LASTEXITCODE -ne 0) { throw "El comando version falló ($LASTEXITCODE)" }
+
+      - name: Instalar Inno Setup
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup --no-progress -y }
+          if (-not (Test-Path $iscc)) { throw "No se encontró ISCC.exe" }
+          "ISCC=$iscc" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Compilar el instalador
+        shell: pwsh
+        run: |
+          & $env:ISCC "/DAppVersion=$env:VERSION" installer\SageConnectedAgent.iss
+          if ($LASTEXITCODE -ne 0) { throw "ISCC falló ($LASTEXITCODE)" }
+
+      # Prueba sin red ni relay: la instalación desatendida debe llegar al alta, fallar con un mensaje claro
+      # (el servidor SQL no existe) y no dejar nada instalado.
+      - name: Probar el instalador (alta fallida sin instalar nada)
+        shell: pwsh
+        run: |
+          $setup = "publish\installer\SageConnectedAgent-Setup-$env:VERSION.exe"
+          $log = Join-Path $env:RUNNER_TEMP "setup.log"
+          $p = Start-Process $setup -Wait -PassThru -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', "/LOG=`"$log`"", `
+            '/CODE=SCON-7K2M-Q9XT-4HDP@relay.example.invalid', '/SQL=127.0.0.1,1'
+          Get-Content $log | Select-String -Pattern 'SageConnectedAgent.exe|Resultado|PrepareToInstall|Exit code' | ForEach-Object { $_.Line }
+          if ($p.ExitCode -ne 7) { throw "Se esperaba el código 7 (fallo en PrepareToInstall) y se obtuvo $($p.ExitCode)" }
+          if (-not (Select-String -Path $log -Pattern 'SageConnectedAgent.exe setup' -Quiet)) { throw "El instalador no llegó a ejecutar el alta" }
+          if (Select-String -Path $log -Pattern 'SCON-7K2M' -Quiet) { throw "El código de alta aparece en el registro del instalador" }
+          if (Test-Path "$env:ProgramFiles\SageConnected Agent\SageConnectedAgent.exe") { throw "Se instaló el programa pese al fallo" }
+          if (Get-Service SageConnectedAgent -ErrorAction SilentlyContinue) { throw "Se creó el servicio pese al fallo" }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sageconnected-agent-setup-${{ env.VERSION }}
+          path: publish/installer/SageConnectedAgent-Setup-*.exe
+          if-no-files-found: error
 
   relay-image:
     name: Imagen Docker del relay
