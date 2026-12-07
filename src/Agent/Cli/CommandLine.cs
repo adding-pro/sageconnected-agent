@@ -5,7 +5,7 @@ internal sealed class CommandLine
 {
     private static readonly HashSet<string> OptionsWithValue = new(StringComparer.OrdinalIgnoreCase)
     {
-        "--code", "--relay", "--target", "--proxy",
+        "--code", "--relay", "--target", "--proxy", "--result",
     };
 
     private readonly Dictionary<string, string?> _options = new(StringComparer.OrdinalIgnoreCase);

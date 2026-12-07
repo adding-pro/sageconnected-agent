@@ -83,15 +83,44 @@ auditarlo.
 
 Adding le facilitará:
 
-1. **`SageConnectedAgent.exe`**, firmado digitalmente por Adding. Puede comprobar la firma con clic derecho →
-   *Propiedades* → *Firmas digitales*, o con `Get-AuthenticodeSignature .\SageConnectedAgent.exe`. Si Windows
-   SmartScreen muestra un aviso, compruebe que el editor es Adding antes de continuar.
+1. **El instalador `SageConnectedAgent-Setup-X.Y.Z.exe`** (o, para instalar desde la consola, el programa
+   `SageConnectedAgent.exe`), firmado digitalmente por Adding. Puede comprobar la firma con clic derecho →
+   *Propiedades* → *Firmas digitales*, o con `Get-AuthenticodeSignature`. Si Windows SmartScreen muestra un aviso,
+   compruebe que el editor es Adding antes de continuar.
 2. **Un código de alta** con el formato `SCON-XXXX-XXXX-XXXX@servidor`. Es de **un solo uso** y caduca a los
    **7 días**. Normalmente incluye el servidor del relay después de la `@`; si no, el asistente se lo preguntará.
 
 Tenga a mano también el nombre de su SQL Server de Sage (por ejemplo `SERVIDOR\SAGE200` o `SERVIDOR,1433`).
 
-### El asistente
+### Con el instalador (recomendado)
+
+Ejecute `SageConnectedAgent-Setup-X.Y.Z.exe` en el equipo elegido y acepte el aviso de Windows (necesita permisos de
+administrador). El instalador está en español o en catalán según el idioma de Windows y tiene estas pantallas:
+
+| Pantalla | Qué ocurre |
+|---|---|
+| **Condiciones de uso** | Qué hace y qué no hace el programa, actualizaciones, datos y licencia. Hay que aceptarlas para seguir. |
+| **Código de alta** | Escriba el código completo y, solo si su informático se lo indica, un proxy. Al pulsar *Siguiente* comprueba el formato y que el equipo llega al relay por HTTPS, **sin usar el código**. |
+| **Servidor SQL de Sage** | Lista de SQL Server encontrados (registro de este equipo y SQL Browser en la red). Elija uno o escríbalo. Al pulsar *Siguiente* lo comprueba con TCP + PRELOGIN, sin iniciar sesión. |
+| **Listo para instalar** | Resumen: servidor de SageConnected Online y servidor SQL. |
+| **Instalación** | Hace el alta (aquí se usa el código), le pide **confirmar el nombre de su empresa**, copia el programa a `%ProgramFiles%\SageConnected Agent`, instala e inicia el servicio y espera a que conecte. Si responde que la empresa no es la suya, no instala nada. |
+| **Final** | Indica si el agente ha conectado y con qué empresa. |
+
+El instalador **nunca pide usuarios ni contraseñas de SQL Server**. El programa queda en *Aplicaciones instaladas*,
+desde donde se puede desinstalar. Si el equipo ya tenía un agente configurado, el instalador lo **actualiza**:
+conserva la configuración, sustituye el programa y vuelve a iniciar el servicio, sin pedir código.
+
+Instalación desatendida con el instalador (por ejemplo, desde una herramienta de despliegue):
+
+```powershell
+.\SageConnectedAgent-Setup-1.0.1.exe /VERYSILENT /CODE=SCON-7K2M-Q9XT-4HDP@relay.example.com /SQL="SERVIDOR\SAGE200"
+```
+
+Admite también `/PROXY=http://proxy.empresa.local:8080` y `/LOG="C:\ruta\setup.log"`. En modo desatendido no se
+pide confirmar el nombre de la empresa. El código de salida es `0` si todo ha ido bien y `7` si el alta ha fallado
+(en ese caso no se instala nada).
+
+### Con el asistente de consola
 
 1. Copie `SageConnectedAgent.exe` en el equipo elegido (por ejemplo, en *Descargas*) y **haga doble clic**.
 2. Windows mostrará el aviso de **Control de cuentas de usuario (UAC)**: pulse **Sí**. El asistente necesita
@@ -249,6 +278,11 @@ Uso: `SageConnectedAgent.exe [comando] [opciones]`
 | `run` | Ejecuta el agente en la consola, para depuración. Ctrl+C para parar. | En la práctica sí (necesita leer `config.json`). |
 | `--version` | Muestra la versión. | No |
 | `--help` | Muestra la ayuda. | No |
+| `detect-sql` | Lista las instancias de SQL Server encontradas. Lo usa el instalador. | No |
+| `check-code --code ... [--proxy ...]` | Comprueba el formato del código y que el equipo llega al relay, sin usar el código. Lo usa el instalador. | No |
+| `check-sql --target ...` | Comprueba que el servidor SQL responde (TCP + PRELOGIN). Lo usa el instalador. | No |
+| `install --start` | Registra el servicio si hace falta, lo inicia y espera hasta 45 s a que conecte. Lo usa el instalador. | Sí |
+| `--result FICHERO` | Con los comandos anteriores y con `setup`: escribe el resultado en un INI (UTF-16) para el instalador. Sin secretos. | — |
 | `--insecure-dev` | **Solo pruebas locales**: admite `http://` y no valida el certificado TLS del relay. Registra un aviso muy visible. Nunca lo use en un cliente. | — |
 
 ## Detener y desinstalar
@@ -266,7 +300,11 @@ O desde `services.msc`: servicio **SageConnected Agent** → *Detener*. El servi
 (inicio retrasado)*, así que volverá a arrancar al reiniciar el equipo; si quiere que siga parado, cambie el *Tipo
 de inicio* a *Deshabilitado* (o `sc.exe config SageConnectedAgent start= disabled`).
 
-**Desinstalar** (consola como administrador):
+**Desinstalar**: si lo instaló con `SageConnectedAgent-Setup`, desde *Configuración* → *Aplicaciones* →
+*Aplicaciones instaladas* → **SageConnected Agent** → *Desinstalar*. Elimina el servicio, la configuración y la
+carpeta del programa; los logs se conservan en `%ProgramData%\SageConnectedAgent\logs`.
+
+Si lo instaló con el asistente de consola (consola como administrador):
 
 ```powershell
 & "$env:ProgramFiles\SageConnected Agent\SageConnectedAgent.exe" uninstall --purge
@@ -275,8 +313,8 @@ de inicio* a *Deshabilitado* (o `sc.exe config SageConnectedAgent start= disable
 Elimina el servicio y la configuración. Como el programa se está ejecutando desde su propia carpeta, le indicará
 que borre `%ProgramFiles%\SageConnected Agent` al cerrar la ventana (si ejecuta `uninstall` con una copia del
 `.exe` situada en otra carpeta, la borra él mismo). Los logs se conservan en
-`%ProgramData%\SageConnectedAgent\logs`; bórrelos a mano si no los necesita. El agente no aparece en
-*Aplicaciones instaladas* porque no usa instalador MSI.
+`%ProgramData%\SageConnectedAgent\logs`; bórrelos a mano si no los necesita. Instalado así, el agente no aparece en
+*Aplicaciones instaladas*.
 
 Sin el programa, el mismo resultado se obtiene con `sc.exe stop SageConnectedAgent`, `sc.exe delete
 SageConnectedAgent` y borrando las carpetas `%ProgramFiles%\SageConnected Agent` y `%ProgramData%\SageConnectedAgent`.

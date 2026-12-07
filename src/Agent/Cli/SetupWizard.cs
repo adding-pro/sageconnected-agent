@@ -35,6 +35,15 @@ internal sealed class SetupWizard
         _unattended = args.Has("--yes");
     }
 
+    /// <summary>Identificador del agente dado de alta (para el fichero de resultado del instalador).</summary>
+    public string? AgentId { get; private set; }
+
+    /// <summary>Nombre de la empresa al que quedó vinculado el agente.</summary>
+    public string? DisplayName { get; private set; }
+
+    /// <summary>Estado del servicio al terminar.</summary>
+    public string? ServiceState { get; private set; }
+
     public async Task<int> RunAsync(CancellationToken cancellationToken)
     {
         ConsoleUi.Title($"Asistente de instalación de SageConnected Agent {AgentInfo.VersionText}");
@@ -82,6 +91,7 @@ internal sealed class SetupWizard
             EnrolledAt = DateTimeOffset.UtcNow,
         };
         _store.Save(config);
+        AgentId = config.AgentId;
         ConsoleUi.Success($"Agente dado de alta con el identificador {config.AgentId}.");
         ConsoleUi.Info($"Configuración guardada en {_paths.ConfigFile} (secreto cifrado con DPAPI).");
 
@@ -91,6 +101,7 @@ internal sealed class SetupWizard
         HelloAckMessage ack = await TestRelayAsync(settings, target, cancellationToken);
         config.DisplayName = ack.DisplayName;
         _store.Save(config);
+        DisplayName = ack.DisplayName;
         ConsoleUi.Success($"Conectado. Este agente está vinculado a: «{ack.DisplayName}»");
         if (!_unattended && !ConsoleUi.Confirm("¿Es el nombre de su empresa?", defaultYes: true))
         {
@@ -110,6 +121,8 @@ internal sealed class SetupWizard
         {
             ConsoleUi.Info("Se omite la instalación del servicio. Para probar en consola: SageConnectedAgent.exe run");
         }
+
+        ServiceState = serviceState;
 
         // 7. Resumen
         ConsoleUi.Step(7, TotalSteps, "Resumen");
@@ -166,7 +179,7 @@ internal sealed class SetupWizard
     /// Proxy que usa Windows para llegar al relay con la cuenta de quien ejecuta el asistente. El servicio
     /// corre con otra cuenta y no hereda esa configuración, así que se guarda de forma explícita.
     /// </summary>
-    private static Uri? DetectSystemProxy(Uri relayUrl)
+    internal static Uri? DetectSystemProxy(Uri relayUrl)
     {
         try
         {
@@ -283,7 +296,7 @@ internal sealed class SetupWizard
         else
         {
             ConsoleUi.Info("Buscando instancias de SQL Server (registro de este equipo y SQL Browser en la red)...");
-            List<SqlInstanceInfo> instances = await DetectInstancesAsync(cancellationToken);
+            List<SqlInstanceInfo> instances = await SqlInstanceDiscovery.DetectAsync(cancellationToken);
             if (instances.Count > 0)
             {
                 for (int i = 0; i < instances.Count; i++)
@@ -317,51 +330,24 @@ internal sealed class SetupWizard
             }
         }
 
-        if (!SqlTargetSpec.TryParse(input, out SqlTargetSpec? spec, out string? error))
+        if (SqlTargetSpec.TryParse(input, out SqlTargetSpec? spec, out _) && spec!.Instance is not null && spec.Port is null)
         {
-            ConsoleUi.Error(error!);
+            ConsoleUi.Info($"Preguntando a SQL Browser de {spec.Host} el puerto de la instancia {spec.Instance}...");
+        }
+
+        SqlTargetResolution resolution = await SqlTargetResolver.ResolveAsync(input, SqlTargetResolver.BrowserTimeout, cancellationToken);
+        if (resolution.Target is null)
+        {
+            ConsoleUi.Error(resolution.Error!);
             return null;
         }
 
-        if (spec!.Port is { } explicitPort)
+        if (resolution.ResolvedInstance is not null)
         {
-            return new SqlTarget(spec.Host, explicitPort, spec.Display);
+            ConsoleUi.Success($"La instancia {resolution.ResolvedInstance} usa el puerto TCP {resolution.Target.Port}.");
         }
 
-        if (spec.Instance is null)
-        {
-            return new SqlTarget(spec.Host, SqlTargetSpec.DefaultPort, spec.Display);
-        }
-
-        ConsoleUi.Info($"Preguntando a SQL Browser de {spec.Host} el puerto de la instancia {spec.Instance}...");
-        int? resolved = await SqlBrowser.ResolveInstancePortAsync(spec.Host, spec.Instance, TimeSpan.FromSeconds(3), cancellationToken);
-        if (resolved is null)
-        {
-            ConsoleUi.Error("No se pudo averiguar el puerto (¿servicio SQL Browser detenido o UDP 1434 bloqueado?).");
-            ConsoleUi.Info("Indique el puerto TCP directamente, por ejemplo SERVIDOR,1433.");
-            return null;
-        }
-
-        ConsoleUi.Success($"La instancia {spec.Instance} usa el puerto TCP {resolved}.");
-        return new SqlTarget(spec.Host, resolved.Value, spec.Display);
-    }
-
-    private static async Task<List<SqlInstanceInfo>> DetectInstancesAsync(CancellationToken cancellationToken)
-    {
-        var result = new List<SqlInstanceInfo>(LocalSqlInstances.Detect());
-        IReadOnlyList<SqlInstanceInfo> network = await SqlBrowser.DiscoverAsync(TimeSpan.FromSeconds(2), cancellationToken);
-        foreach (SqlInstanceInfo instance in network)
-        {
-            bool duplicate = result.Any(r =>
-                string.Equals(r.Instance, instance.Instance, StringComparison.OrdinalIgnoreCase) &&
-                (string.Equals(r.Host, instance.Host, StringComparison.OrdinalIgnoreCase) || instance.Host == "localhost"));
-            if (!duplicate)
-            {
-                result.Add(instance);
-            }
-        }
-
-        return result;
+        return resolution.Target;
     }
 
     private static async Task<HelloAckMessage> TestRelayAsync(AgentRuntimeSettings settings, SqlTarget target, CancellationToken cancellationToken)

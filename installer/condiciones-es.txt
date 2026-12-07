@@ -1,0 +1,48 @@
+﻿CONDICIONES DE USO DE SAGECONNECTED AGENT
+
+Lea estas condiciones antes de instalar el programa. Para continuar tiene que aceptarlas.
+
+1. QUÉ ES
+
+SageConnected Agent es el programa que conecta el servicio SageConnected Online, prestado por Adding Serveis de Gestió, S.L.U. ("Adding"), con el SQL Server donde está la base de datos de Sage de su empresa.
+
+2. QUÉ HACE Y QUÉ NO HACE
+
+- Abre una única conexión de salida, cifrada, desde este equipo hacia el servidor de SageConnected Online. No abre puertos de entrada en su red.
+- A través de esa conexión solo puede llegar al servidor SQL que usted elija durante la instalación. No puede conectar con ningún otro equipo de su red.
+- No guarda datos de Sage ni usuarios o contraseñas de SQL Server, y no lee el contenido de las consultas que pasan por él.
+- Anota en este equipo la fecha, la duración y el volumen de cada conexión (carpeta C:\ProgramData\SageConnectedAgent\logs), sin el contenido.
+- Se instala como un servicio de Windows que arranca con el equipo. Puede detenerlo o desinstalarlo en cualquier momento; mientras esté detenido, SageConnected Online no podrá acceder a los datos.
+
+3. ACTUALIZACIONES
+
+El programa puede descargar e instalar automáticamente versiones nuevas publicadas por Adding. Antes de instalarlas comprueba que están firmadas digitalmente por Adding; si una versión nueva no consigue conectar, vuelve a la anterior.
+
+4. SUS RESPONSABILIDADES
+
+- Instalar el programa solo con la autorización del responsable de este equipo y de la base de datos.
+- Facilitar a Adding, para SageConnected Online, un usuario de SQL Server con los permisos mínimos necesarios. Le recomendamos que sea de solo lectura.
+- Custodiar el código de alta hasta usarlo: sirve una sola vez y caduca a los 7 días.
+- Mantener este equipo con las actualizaciones de seguridad de Windows.
+
+5. DATOS
+
+El acceso a los datos de Sage a través de este programa tiene como única finalidad prestar el servicio SageConnected Online y se rige por las condiciones de ese servicio acordadas entre su empresa y Adding, incluido, cuando proceda, el contrato de encargo del tratamiento previsto en el artículo 28 del Reglamento General de Protección de Datos.
+
+6. LICENCIA DEL PROGRAMA
+
+El código fuente de SageConnected Agent es auditable y se distribuye con la licencia MIT, que se reproduce a continuación en su idioma original:
+
+MIT License
+
+Copyright (c) 2026 Adding
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+7. CONTACTO
+
+Para cualquier duda sobre estas condiciones o sobre el programa, contacte con Adding.

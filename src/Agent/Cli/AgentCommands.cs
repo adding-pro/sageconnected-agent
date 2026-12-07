@@ -45,6 +45,13 @@ internal static class AgentCommands
         Console.WriteLine("  --version      Muestra la versión.");
         Console.WriteLine();
         Console.WriteLine("  --insecure-dev Solo pruebas locales: admite http y no valida el certificado TLS del relay.");
+        Console.WriteLine();
+        Console.WriteLine("Comandos que usa el instalador (SageConnectedAgent-Setup.exe); con --result FICHERO escriben el resultado en un INI:");
+        Console.WriteLine("  detect-sql                       Lista las instancias de SQL Server encontradas.");
+        Console.WriteLine("  check-code --code ... [--proxy]  Comprueba el código de alta y la conexión con el relay (no lo usa).");
+        Console.WriteLine("  check-sql --target ...           Comprueba que el servidor SQL responde.");
+        Console.WriteLine("  install --start                  Registra el servicio si hace falta, lo inicia y espera a que conecte.");
+        Console.WriteLine("  setup --yes --no-service --result FICHERO   Alta sin preguntas, sin instalar el servicio.");
     }
 
     public static int Status(AgentPaths paths)

@@ -1,0 +1,48 @@
+﻿CONDICIONS D'ÚS DE SAGECONNECTED AGENT
+
+Llegiu aquestes condicions abans d'instal·lar el programa. Per continuar les heu d'acceptar.
+
+1. QUÈ ÉS
+
+SageConnected Agent és el programa que connecta el servei SageConnected Online, prestat per Adding Serveis de Gestió, S.L.U. ("Adding"), amb el SQL Server on hi ha la base de dades de Sage de la vostra empresa.
+
+2. QUÈ FA I QUÈ NO FA
+
+- Obre una única connexió de sortida, xifrada, des d'aquest equip cap al servidor de SageConnected Online. No obre ports d'entrada a la vostra xarxa.
+- A través d'aquesta connexió només pot arribar al servidor SQL que trieu durant la instal·lació. No pot connectar amb cap altre equip de la vostra xarxa.
+- No desa dades de Sage ni usuaris o contrasenyes de SQL Server, i no llegeix el contingut de les consultes que hi passen.
+- Anota en aquest equip la data, la durada i el volum de cada connexió (carpeta C:\ProgramData\SageConnectedAgent\logs), sense el contingut.
+- S'instal·la com un servei de Windows que s'inicia amb l'equip. El podeu aturar o desinstal·lar en qualsevol moment; mentre estigui aturat, SageConnected Online no podrà accedir a les dades.
+
+3. ACTUALITZACIONS
+
+El programa pot descarregar i instal·lar automàticament versions noves publicades per Adding. Abans d'instal·lar-les comprova que estan signades digitalment per Adding; si una versió nova no aconsegueix connectar, torna a l'anterior.
+
+4. LES VOSTRES RESPONSABILITATS
+
+- Instal·lar el programa només amb l'autorització del responsable d'aquest equip i de la base de dades.
+- Facilitar a Adding, per a SageConnected Online, un usuari de SQL Server amb els permisos mínims necessaris. Us recomanem que sigui de només lectura.
+- Custodiar el codi d'alta fins que el feu servir: serveix una sola vegada i caduca al cap de 7 dies.
+- Mantenir aquest equip amb les actualitzacions de seguretat de Windows.
+
+5. DADES
+
+L'accés a les dades de Sage a través d'aquest programa té com a única finalitat prestar el servei SageConnected Online i es regeix per les condicions d'aquest servei acordades entre la vostra empresa i Adding, inclòs, quan escaigui, el contracte d'encàrrec del tractament previst a l'article 28 del Reglament General de Protecció de Dades.
+
+6. LLICÈNCIA DEL PROGRAMA
+
+El codi font de SageConnected Agent és auditable i es distribueix amb la llicència MIT, que es reprodueix a continuació en l'idioma original:
+
+MIT License
+
+Copyright (c) 2026 Adding
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+7. CONTACTE
+
+Per a qualsevol dubte sobre aquestes condicions o sobre el programa, contacteu amb Adding.
